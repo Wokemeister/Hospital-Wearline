@@ -16,7 +16,7 @@
 :root[data-theme="dark"]{--bg:#0a1417;--card:#11212a;--ink:#e8f1f2;--mut:#8ba3a9;--line:#223841;--acc:#2fd0b8;--at:#2fd0b8;--red:#ff6b6b;--amb:#f0b429;--ok:#3ed596}
 *{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 Inter,system-ui,sans-serif;background-image:radial-gradient(circle at 100% 0,color-mix(in srgb,var(--acc) 14%,transparent),transparent 40%)}
-.wrap{max-width:860px;margin:0 auto;padding:14px}
+.wrap{max-width:880px;margin:0 auto;padding:14px}
 h1,h2{font-family:Fraunces,Georgia,serif;margin:0;letter-spacing:-.2px}h1{font-size:32px;line-height:1.05}h1 span{color:var(--at)}h2{font-size:20px}
 .note{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--amb);border-radius:6px;padding:8px 12px;font-size:13px;color:var(--mut);margin-bottom:12px}.note b{color:var(--ink)}
 .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
@@ -31,6 +31,7 @@ nav button,.tabs button{flex:1}
 nav button.on,.tabs button.on,button.pri{background:var(--acc);color:#04201c;border-color:transparent}
 button.sm{padding:4px 10px;font-size:13px}button.x{color:var(--red)}
 input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%;min-width:0}
+input[type="range"]{padding:0;accent-color:var(--acc)}
 label{font-size:13px;color:var(--mut);display:grid;gap:3px}
 :focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .panel,.item{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px;display:grid;gap:8px}
@@ -58,6 +59,15 @@ label{font-size:13px;color:var(--mut);display:grid;gap:3px}
 .tl-item::before{content:'';position:absolute;left:-20px;top:14px;width:10px;height:10px;border-radius:50%;background:var(--acc);border:2px solid var(--bg)}
 .tl-item.fund::before{background:var(--ok)}.tl-item.warn::before{background:var(--red)}
 .chart-box{width:100%;overflow-x:auto}
+.step-bar{display:flex;gap:4px;flex-wrap:wrap}
+.step-pill{font-size:12px;padding:4px 8px;border-radius:6px;border:1px solid var(--line);background:var(--bg);color:var(--mut)}
+.step-pill.done{background:color-mix(in srgb,var(--ok) 18%,transparent);border-color:var(--ok);color:var(--ink);font-weight:600}
+.step-pill.next{border-color:var(--acc);color:var(--at);font-weight:600}
+@media print{
+  nav,.note,header button,.tabs,button{display:none!important}
+  body{background:#fff;color:#000}
+  .panel,.item{border:1px solid #ccc;box-shadow:none}
+}
 </style>
 </head>
 <body>
@@ -105,13 +115,16 @@ const T = {
     vitalWarn: 'Vital check',
     noCases: 'No matching cases found.',
     back: 'Back',
+    printBtn: 'Print / PDF',
     opened: 'opened',
     fuCase: 'follow-up case',
     prevLink: 'Previous case',
     nextLink: 'Follow-up case',
+    checklistTitle: 'Workflow progress',
     tabs: { p: 'Patient', a: 'Assessment', x: 'Action', n: 'Plan', f: 'Follow-up' },
     planEndedBanner: 'The plan time has ended and the problem is not resolved. The patient should make a new contact with a doctor.',
     openNewContact: 'Open new contact',
+    templates: 'Quick templates',
     patientDesc: 'Patient description',
     patientSub: 'What the patient tells us. Use the patient own words and measure carefully.',
     symptoms: 'Symptoms and complaint',
@@ -127,6 +140,7 @@ const T = {
     otherNotes: 'Other notes (medicines, allergies, history)',
     saveDesc: 'Save description',
     vitalNote: 'These values are outside a typical adult range. This is a general guide only, not a diagnosis. A doctor or nurse must assess.',
+    vitalTrend: 'Linked case vital trend (Pain / Pulse / Temp)',
     assessment: 'Assessment',
     asmSub: 'One or more doctors, nurses or AI/SI systems say what the problem, injury or illness is. AI/SI results must be reviewed by a doctor or nurse.',
     noAsm: 'No assessment yet.',
@@ -193,13 +207,21 @@ const T = {
     avgRating: 'Average patient rating',
     fuRec: 'Follow-ups received',
     fundChart: 'Fund flow & outcomes',
+    simTitle: 'Outcome simulator (What-if)',
+    simSub: 'Simulate projected reward payouts if additional active cases resolve or improve on time.',
+    simRes: 'Extra resolved cases (with bonus)',
+    simImp: 'Extra improved cases (with bonus)',
+    simProjCost: 'Projected reward payout',
+    simProjBal: 'Projected remaining balance',
     addMoney: 'Add money',
     source: 'Source',
     amount: 'Amount ($)',
     addFundBtn: 'Add to the fund',
+    newSrcPh: 'Custom source name...',
     spendMoney: 'Spend money',
     purpose: 'Purpose',
     recSpend: 'Record spending',
+    newPurPh: 'Custom purpose name...',
     outRew: 'Outcome rewards',
     outRewSub: 'Paid for each follow-up where the patient reports a good result. A bonus is added when the follow-up comes within the plan time and the average rating is 4 or higher.',
     saveRates: 'Save rates',
@@ -211,14 +233,23 @@ const T = {
     hAll: 'All events',
     hCare: 'Cases & clinical',
     hFund: 'Fund & economy',
-    hSearch: 'Filter history by text or patient...',
+    hAllPeople: 'All people',
+    hFrom: 'From date',
+    hTo: 'To date',
+    hSearch: 'Filter history by text...',
     noHist: 'No historical events match your filter.',
-    peopleTitle: 'People',
+    peopleTitle: 'People & Patient Records',
     name: 'Name',
     role: 'Role',
     addPerson: 'Add person',
-    dataTitle: 'Data & Backup',
-    dataSub: 'Everything is stored only in this browser. Make a backup to keep or move it.',
+    viewRecord: 'Record',
+    patientRecord: 'Patient Longitudinal Record',
+    dataTitle: 'Data, Scenarios & Sharing',
+    dataSub: 'Everything is stored in this browser. Load demo scenarios, share via URL or backup JSON.',
+    scenStd: 'Load Standard Demo',
+    scenBusy: 'Load Overloaded Clinic',
+    scenHigh: 'Load High-Performing Clinic',
+    shareUrl: 'Copy Share Link',
     backup: 'Backup JSON',
     clearAll: 'Clear all data',
     restore: 'Restore from a backup file',
@@ -242,13 +273,16 @@ const T = {
     vitalWarn: 'Vitalvärde',
     noCases: 'Inga matchande ärenden hittades.',
     back: 'Tillbaka',
+    printBtn: 'Skriv ut / PDF',
     opened: 'öppnat',
     fuCase: 'uppföljningsärende',
     prevLink: 'Föregående ärende',
     nextLink: 'Uppföljningsärende',
+    checklistTitle: 'Ärendeförlopp',
     tabs: { p: 'Patient', a: 'Bedömning', x: 'Åtgärd', n: 'Plan', f: 'Uppföljning' },
     planEndedBanner: 'Plantiden har löpt ut och problemet är inte löst. Patienten bör ta en ny kontakt med läkare.',
     openNewContact: 'Öppna ny kontakt',
+    templates: 'Snabbmallar',
     patientDesc: 'Patientbeskrivning',
     patientSub: 'Vad patienten berättar. Använd patientens egna ord och mät noggrant.',
     symptoms: 'Symtom och besvär',
@@ -264,6 +298,7 @@ const T = {
     otherNotes: 'Övriga anteckningar (läkemedel, allergier, historik)',
     saveDesc: 'Spara beskrivning',
     vitalNote: 'Dessa värden ligger utanför normalt vuxenintervall. Endast en generell vägledning, inte en diagnos. Läkare eller sjuksköterska måste bedöma.',
+    vitalTrend: 'Trend i länkade ärenden (Smärta / Puls / Temp)',
     assessment: 'Bedömning',
     asmSub: 'En eller flera läkare, sjuksköterskor eller AI/SI-system anger vad problemet, skadan eller sjukdomen är. AI/SI-resultat måste granskas av läkare eller sjuksköterska.',
     noAsm: 'Ingen bedömning ännu.',
@@ -330,13 +365,21 @@ const T = {
     avgRating: 'Snittbetyg från patienter',
     fuRec: 'Mottagna uppföljningar',
     fundChart: 'Kassaflöde & utfall',
+    simTitle: 'Utfallssimulator (What-if)',
+    simSub: 'Simulera beräknade resultatpremier om fler aktiva ärenden blir läkta eller förbättrade i tid.',
+    simRes: 'Extra helt läkta ärenden (inkl. bonus)',
+    simImp: 'Extra förbättrade ärenden (inkl. bonus)',
+    simProjCost: 'Beräknad premieutbetalning',
+    simProjBal: 'Beräknat kvarvarande saldo',
     addMoney: 'Tillför medel',
     source: 'Källa',
     amount: 'Belopp ($)',
     addFundBtn: 'Lägg till i fonden',
+    newSrcPh: 'Lägg till egen källa...',
     spendMoney: 'Använd medel',
     purpose: 'Ändamål',
     recSpend: 'Registrera utgift',
+    newPurPh: 'Lägg till eget ändamål...',
     outRew: 'Resultatbelöningar',
     outRewSub: 'Betalas ut för varje uppföljning med gott resultat. Bonus läggs till när uppföljningen sker inom plantid och snittbetyget är minst 4.',
     saveRates: 'Spara nivåer',
@@ -348,14 +391,23 @@ const T = {
     hAll: 'Alla händelser',
     hCare: 'Ärenden & vård',
     hFund: 'Fond & ekonomi',
-    hSearch: 'Filtrera historik på text eller patient...',
+    hAllPeople: 'Alla personer',
+    hFrom: 'Från datum',
+    hTo: 'Till datum',
+    hSearch: 'Filtrera historik på text...',
     noHist: 'Inga historiska händelser matchar filtret.',
-    peopleTitle: 'Personer',
+    peopleTitle: 'Personer & Patientöversikt',
     name: 'Namn',
     role: 'Roll',
     addPerson: 'Lägg till person',
-    dataTitle: 'Data & Säkerhetskopia',
-    dataSub: 'Allt lagras endast i denna webbläsare. Gör en säkerhetskopia för att spara eller flytta data.',
+    viewRecord: 'Journal',
+    patientRecord: 'Samlad patienttidslinje',
+    dataTitle: 'Data, Scenarier & Delning',
+    dataSub: 'Allt lagras i denna webbläsare. Ladda demo-scenarier, dela via länk eller säkerhetskopiera JSON.',
+    scenStd: 'Ladda Standard-demo',
+    scenBusy: 'Ladda Hög belastning',
+    scenHigh: 'Ladda Högpresterande enhet',
+    shareUrl: 'Kopiera delningslänk',
     backup: 'Säkerhetskopiera JSON',
     clearAll: 'Rensa all data',
     restore: 'Återställ från säkerhetskopia',
@@ -364,8 +416,11 @@ const T = {
 };
 const t = k => T[lang][k] || T.en[k] || k;
 
-let view='cases', cur=null, sub='p', open={}, arm=null, psel=null;
-let cFilter={q:'', st:'all', cat:'all'}, hFilter={q:'', type:'all'};
+let view='cases', cur=null, sub='p', open={}, arm=null, psel=null, recPid=null;
+let cFilter={q:'', st:'all', cat:'all'};
+let hFilter={q:'', type:'all', person:'all', from:'', to:''};
+let simState={res:2, imp:1};
+
 const D=864e5;
 const CATS=['General medicine','Emergency and injury','Orthopedics','Cardiology','Mental health','Dermatology','Pediatrics','Women and maternity','Other'];
 const SRC=['State','Municipality','Region or county council','Private donation','Company donation','Other'];
@@ -373,16 +428,55 @@ const PUR=['Assessment quality','Treatment','Prevention','Research','Equipment',
 const PL=[['2d','2 days / dagar',2],['1w','1 week / vecka',7],['1m','1 month / månad',30],['6m','6 months / månader',182],['cu','Custom / Anpassad',0]];
 const OUT={resolved:'Resolved / Löst',improved:'Improved / Förbättrad',same:'Unchanged / Oförändrad',worse:'Worse / Sämre'};
 
-function seed(){
+const SYM_TPL = [
+  {lbl:'Ankle sprain', sym:'Twisted ankle during physical activity, localized swelling and pain on weight bearing.', area:'Ankle', sev:5},
+  {lbl:'Upper airway', sym:'Sore throat, nasal congestion and mild cough for 3 days. No shortness of breath.', area:'Throat / Airways', sev:3},
+  {lbl:'Chest discomfort', sym:'Intermittent chest tightness during exertion, subsides at rest.', area:'Chest', sev:6},
+  {lbl:'Skin rash', sym:'Red, itchy maculopapular rash on forearms, started after new detergent.', area:'Forearms', sev:4}
+];
+const ACT_TPL = [
+  'Rest, elevation, compression and guided mobility exercises.',
+  'Symptomatic relief, hydration and follow-up if fever persists > 3 days.',
+  'ECG, blood panel and cardiology outpatient evaluation.',
+  'Topical hydrocortisone cream twice daily for 7 days and allergen avoidance.'
+];
+
+function buildScenario(mode){
   const n=Date.now();
+  const basePeople=[
+    {id:1,name:'Dr. Anna Berg',role:'doctor'},
+    {id:2,name:'Nurse Erik Lund',role:'nurse'},
+    {id:3,name:'Maja Demo',role:'patient'},
+    {id:4,name:'Dr. Omar Haddad',role:'doctor'},
+    {id:5,name:'Johan Lindqvist',role:'patient'},
+    {id:6,name:'Sara Nyström',role:'patient'}
+  ];
+  if(mode==='busy'){
+    return {
+      cats:CATS.slice(), sources:SRC.slice(), purposes:PUR.slice(), people:basePeople,
+      cases:[
+        {id:101,pid:3,cat:'Emergency and injury',chan:'Visit in person',created:n-4*D,desc:{sym:'Acute lower back pain after lifting.',on:n-4*D,area:'Lumbar spine',sev:8,v:{t:37.1,p:94,b:'135/85',s:98,w:64},by:'Nurse Erik Lund',note:'',t:n-4*D},asm:[],act:[],plan:null,fu:null},
+        {id:102,pid:5,cat:'Cardiology',chan:'Digital message',created:n-6*D,desc:{sym:'Palpitations and fatigue during walks.',on:n-8*D,area:'Chest',sev:5,v:{t:36.9,p:108,b:'142/90',s:96,w:82},by:'Nurse Erik Lund',note:'',t:n-6*D},asm:[],act:[],plan:null,fu:null},
+        {id:103,pid:6,cat:'General medicine',chan:'Visit in person',created:n-12*D,desc:{sym:'Persistent cough and fatigue.',on:n-15*D,area:'Chest',sev:4,v:{t:38.2,p:88,b:'120/78',s:95,w:70},by:'Nurse Erik Lund',note:'',t:n-12*D},asm:[{id:201,by:'AI/SI',who:'TriageAI v2',kind:'Illness',dx:'Viral bronchitis',root:'Viral infection',conf:'Medium',note:'Needs physician sign-off',rev:'',t:n-11*D}],act:[],plan:null,fu:null},
+        {id:104,pid:3,cat:'Orthopedics',chan:'Visit in person',created:n-22*D,desc:{sym:'Shoulder pain, limited abduction.',on:n-25*D,area:'Left shoulder',sev:6,v:{t:36.7,p:74,b:'118/76',s:99,w:64},by:'Nurse Erik Lund',note:'',t:n-22*D},asm:[{id:202,by:'Doctor',who:'Dr. Anna Berg',kind:'Injury',dx:'Rotator cuff strain',root:'Overuse',conf:'High',note:'',rev:'',t:n-21*D}],act:[{id:301,text:'Physiotherapy program',by:'Dr. Anna Berg',t:n-21*D}],plan:{opt:'1w',days:7,goal:'dampen',start:n-21*D,note:''},fu:null}
+      ],
+      fund:{in:[{id:401,t:n-30*D,src:'Region or county council',amt:3000,note:'Quarterly allocation'}],out:[{id:402,t:n-10*D,pur:'Equipment',amt:1200,note:'Pulse oximeters'}],rate:{full:100,part:50,bonus:50}}
+    };
+  }
+  if(mode==='high'){
+    return {
+      cats:CATS.slice(), sources:SRC.slice(), purposes:PUR.slice(), people:basePeople,
+      cases:[
+        {id:501,pid:3,cat:'Orthopedics',chan:'Visit in person',created:n-25*D,desc:{sym:'Ankle sprain after running.',on:n-25*D,area:'Right ankle',sev:6,v:{t:36.8,p:76,b:'120/80',s:99,w:62},by:'Nurse Erik Lund',note:'',t:n-25*D},asm:[{id:601,by:'Doctor',who:'Dr. Anna Berg',kind:'Injury',dx:'Grade 1 ankle sprain',root:'Twisting trauma',conf:'High',note:'',rev:'',t:n-25*D}],act:[{id:701,text:'RICE protocol and balance exercises',by:'Dr. Anna Berg',t:n-25*D}],plan:{opt:'1m',days:30,goal:'cure',start:n-25*D,note:''},fu:{out:'resolved',side:'',rv:5,ra:5,rp:5,com:'Back to running pain-free!',t:n-5*D}},
+        {id:502,pid:5,cat:'Dermatology',chan:'Digital message',created:n-14*D,desc:{sym:'Localized eczema flare on hands.',on:n-16*D,area:'Hands',sev:4,v:{t:36.6,p:70,b:'122/80',s:99,w:80},by:'Nurse Erik Lund',note:'',t:n-14*D},asm:[{id:602,by:'AI/SI',who:'DermAssist',kind:'Illness',dx:'Contact dermatitis',root:'Irritant exposure',conf:'High',note:'',rev:'Dr. Omar Haddad',t:n-14*D}],act:[{id:702,text:'Emollient therapy and mild steroid cream',by:'Dr. Omar Haddad',t:n-14*D}],plan:{opt:'1w',days:7,goal:'cure',start:n-14*D,note:''},fu:{out:'resolved',side:'',rv:5,ra:4,rp:5,com:'Cleared completely within 6 days.',t:n-8*D}},
+        {id:503,pid:6,cat:'General medicine',chan:'Digital message',created:n-10*D,desc:{sym:'Mild tension headache.',on:n-12*D,area:'Head',sev:5,v:{t:36.7,p:72,b:'118/74',s:99,w:68},by:'Nurse Erik Lund',note:'',t:n-10*D},asm:[{id:603,by:'Nurse',who:'Nurse Erik Lund',kind:'Illness',dx:'Tension headache',root:'Ergonomics and stress',conf:'High',note:'',rev:'',t:n-10*D}],act:[{id:703,text:'Ergonomic adjustment, hydration and rest breaks',by:'Nurse Erik Lund',t:n-10*D}],plan:{opt:'1w',days:7,goal:'dampen',start:n-10*D,note:''},fu:{out:'improved',side:'',rv:5,ra:5,rp:4,com:'Much better now.',t:n-4*D}}
+      ],
+      fund:{in:[{id:801,t:n-40*D,src:'State',amt:12000,note:'Annual prevention grant'},{id:802,t:n-15*D,src:'Private donation',amt:2500,note:'Community health supporter'}],out:[{id:803,t:n-12*D,pur:'Prevention',amt:1500,note:'Ergonomic & mobility workshops'}],rate:{full:150,part:75,bonus:50}}
+    };
+  }
   return {
-    cats:CATS.slice(),
-    people:[
-      {id:1,name:'Dr. Anna Berg',role:'doctor'},
-      {id:2,name:'Nurse Erik Lund',role:'nurse'},
-      {id:3,name:'Maja Demo',role:'patient'},
-      {id:4,name:'Dr. Omar Haddad',role:'doctor'}
-    ],
+    cats:CATS.slice(), sources:SRC.slice(), purposes:PUR.slice(),
+    people:basePeople.slice(0,4),
     cases:[
       {
         id:10,pid:3,cat:'Orthopedics',chan:'Visit in person',created:n-20*D,
@@ -407,8 +501,18 @@ function seed(){
 }
 
 let S;
-try{ S=JSON.parse(localStorage.getItem('swl')) }catch(e){}
-if(!S||!S.cases) S=seed();
+try{
+  if(location.hash.startsWith('#data=')){
+    const raw=decodeURIComponent(escape(atob(location.hash.slice(6))));
+    const parsed=JSON.parse(raw);
+    if(parsed && parsed.cases && parsed.fund){ S=parsed; history.replaceState(null,'',location.pathname+location.search); }
+  }
+}catch(e){}
+if(!S){ try{ S=JSON.parse(localStorage.getItem('swl')) }catch(e){} }
+if(!S||!S.cases) S=buildScenario('std');
+if(!S.sources) S.sources=SRC.slice();
+if(!S.purposes) S.purposes=PUR.slice();
+
 const save=()=>{ try{ localStorage.setItem('swl',JSON.stringify(S)) }catch(e){} };
 
 const uid=()=>Date.now()*1000+Math.floor(Math.random()*1000), $=id=>document.getElementById(id), g=id=>$(id)?$(id).value:'';
@@ -517,9 +621,39 @@ function casesView(){
   }).join('') : `<div class="empty">${t('noCases')}</div>`);
 }
 
+function getChain(c){
+  let root=c;
+  const seen=new Set([root.id]);
+  while(root.prev && cs(root.prev) && !seen.has(root.prev)){ root=cs(root.prev); seen.add(root.id); }
+  const list=[root];
+  while(list[list.length-1].next && cs(list[list.length-1].next) && !seen.has(list[list.length-1].next)){
+    const nxt=cs(list[list.length-1].next);
+    list.push(nxt); seen.add(nxt.id);
+  }
+  return list;
+}
+
+function vitalTrendSvg(chain){
+  const pts=chain.filter(x=>x.desc);
+  if(pts.length<2) return '';
+  const w=380, h=95;
+  const mapLine=(vals, maxV, minV, col)=>{
+    const valid=vals.map((v,idx)=>v!=null?{x:30+idx*(320/(pts.length-1)), y:75-((v-minV)/Math.max(1,maxV-minV))*55, v}:null).filter(Boolean);
+    if(valid.length<2) return '';
+    return `<polyline fill="none" stroke="${col}" stroke-width="2.5" points="${valid.map(p=>p.x+','+p.y).join(' ')}"/>`
+      + valid.map(p=>`<circle cx="${p.x}" cy="${p.y}" r="3.5" fill="${col}"/><text x="${p.x}" y="${p.y-6}" font-size="10" text-anchor="middle" fill="currentColor">${p.v}</text>`).join('');
+  };
+  return `<div class="panel"><h2>${t('vitalTrend')}</h2><div class="chart-box"><svg viewBox="0 0 ${w} ${h}" style="width:100%;max-width:440px;height:auto">
+    ${mapLine(pts.map(x=>x.desc.sev), 10, 0, '#d64545')}
+    ${mapLine(pts.map(x=>x.desc.v?.p), 140, 40, '#0f9d8a')}
+    ${pts.map((x,idx)=>`<text x="${30+idx*(320/(pts.length-1))}" y="90" font-size="10" text-anchor="middle" fill="currentColor">${fd(x.created)}</text>`).join('')}
+  </svg><div class="sub"><span style="color:#d64545">● Pain (0-10)</span> · <span style="color:#0f9d8a">● Pulse (bpm)</span></div></div></div>`;
+}
+
 function caseView(c){
   const s=stat(c), dn={p:!!c.desc,a:c.asm.length>0,x:c.act.length>0,n:!!c.plan,f:!!c.fu};
   const T=[['p',t('tabs').p],['a',t('tabs').a],['x',t('tabs').x],['n',t('tabs').n],['f',t('tabs').f]];
+  const firstUndone = T.find(tb=>!dn[tb[0]])?.[0];
   let chain='';
   if(c.prev || c.next){
     chain=`<div class="row wr" style="margin-top:6px">
@@ -527,18 +661,28 @@ function caseView(c){
       ${c.next?`<button class="sm" data-a="open" data-i="${c.next}">${t('nextLink')} (#${c.next}) →</button>`:''}
     </div>`;
   }
-  return `<div class="row sp"><button class="sm" data-a="back">${t('back')}</button><span class="chip ${s[0]}">${s[1]}</span></div>
+  const chainList=getChain(c);
+
+  return `<div class="row sp">
+      <div class="row"><button class="sm" data-a="back">${t('back')}</button><button class="sm" data-a="print">${t('printBtn')}</button></div>
+      <span class="chip ${s[0]}">${s[1]}</span>
+    </div>
     <h2 style="margin:10px 0 2px">${esc(pn(c.pid))}</h2>
     <div class="sub">${esc(c.cat)} · ${esc(c.chan)} · ${t('opened')} ${fd(c.created)}${c.prev?' · '+t('fuCase'):''}</div>
     ${chain}
+    <div class="panel" style="margin-top:10px">
+      <div class="row sp"><span class="sub"><b>${t('checklistTitle')}</b></span><span class="sub">${Object.values(dn).filter(Boolean).length} / 5</span></div>
+      <div class="step-bar">${T.map((tb,idx)=>`<span class="step-pill ${dn[tb[0]]?'done':tb[0]===firstUndone?'next':''}">${idx+1}. ${tb[1]}${dn[tb[0]]?' ✓':''}</span>`).join('')}</div>
+    </div>
     <div class="tabs">${T.map(tb=>`<button class="${sub==tb[0]?'on':''}" data-a="sub" data-i="${tb[0]}">${dn[tb[0]]?'✓ ':''}${tb[1]}</button>`).join('')}</div>`
     +(needs(c)?`<div class="banner">${t('planEndedBanner')}<br><button class="sm pri" data-a="newcontact" style="margin-top:8px">${t('openNewContact')}</button></div>`:'')
-    +(sub=='p'?tabP(c):sub=='a'?tabA(c):sub=='x'?tabX(c):sub=='n'?tabN(c):tabF(c));
+    +(sub=='p'?tabP(c)+vitalTrendSvg(chainList):sub=='a'?tabA(c):sub=='x'?tabX(c):sub=='n'?tabN(c):tabF(c));
 }
 
 function tabP(c){
   const d=c.desc||{}, v=d.v||{}, f=vitalFlags(c);
   return `<div class="panel"><h2>${t('patientDesc')}</h2><div class="sub">${t('patientSub')}</div>
+    <div class="row wr"><span class="sub">${t('templates')}:</span>${SYM_TPL.map((tp,idx)=>`<button class="sm" data-a="symtpl" data-i="${idx}">${esc(tp.lbl)}</button>`).join('')}</div>
     <label>${t('symptoms')}<textarea id="ps" rows="4">${esc(d.sym)}</textarea></label>
     <div class="g2">
       <label>${t('started')}<input id="po" type="date" value="${d.on?iso(d.on):''}"></label>
@@ -587,7 +731,12 @@ function tabX(c){
   return `<div class="panel"><h2>${t('actionTitle')}</h2><div class="sub">${t('actionSub')}</div></div>`
     +(c.act.map(a=>`<div class="item"><b>${esc(a.text)}</b><div class="sub">${esc(a.by)} · ${fd(a.t)}</div><div><button class="sm x" data-a="delx" data-i="${a.id}">Delete</button></div></div>`).join('')
     ||(c.asm.length?`<div class="empty">${t('noAct')}</div>`:`<div class="empty">${t('addAsmFirst')}</div>`))
-    +(c.asm.length?(open.fx?`<div class="panel"><label>Action<textarea id="xt" rows="3"></textarea></label><label>Recommended by<input id="xb" list="staff" value="${esc(nm)}"></label><div class="row"><button class="pri" data-a="addx">Save</button><button data-a="tg" data-k="fx">Cancel</button></div></div>`:`<button class="pri" data-a="tg" data-k="fx">${t('addAct')}</button>`):'');
+    +(c.asm.length?(open.fx?`<div class="panel">
+      <div class="row wr"><span class="sub">${t('templates')}:</span>${ACT_TPL.map((tx,idx)=>`<button class="sm" data-a="acttpl" data-i="${idx}">#${idx+1}</button>`).join('')}</div>
+      <label>Action<textarea id="xt" rows="3"></textarea></label>
+      <label>Recommended by<input id="xb" list="staff" value="${esc(nm)}"></label>
+      <div class="row"><button class="pri" data-a="addx">Save</button><button data-a="tg" data-k="fx">Cancel</button></div>
+    </div>`:`<button class="pri" data-a="tg" data-k="fx">${t('addAct')}</button>`):'');
 }
 
 function tabN(c){
@@ -662,6 +811,10 @@ function fundView(){
   const tx=F.in.map(x=>({t:x.t,l:x.src,n:x.note,a:x.amt,s:'+'})).concat(F.out.map(x=>({t:x.t,l:x.pur,n:x.note,a:x.amt,s:'-'}))).sort((a,b)=>b.t-a.t).slice(0,20);
   const payAmt=Math.min(fdue(),Math.max(0,fbal()));
 
+  const mult = 1 + (F.rate.bonus/100);
+  const simCost = (simState.res * F.rate.full * mult) + (simState.imp * F.rate.part * mult);
+  const simRem = fbal() - fdue() - simCost;
+
   return `<div class="sh"><h2>${t('fundTitle')}</h2></div>
     <div class="panel">
       <div class="sub">${t('fundSub')}</div>
@@ -676,6 +829,17 @@ function fundView(){
       <button class="pri" data-a="payout">${t('payOutBtn')} (${money(payAmt)})</button>
     </div>
     <div class="panel"><h2>${t('fundChart')}</h2>${fundSvg()}</div>
+    <div class="panel"><h2>${t('simTitle')}</h2>
+      <div class="sub">${t('simSub')}</div>
+      <div class="g2">
+        <label>${t('simRes')}: <b>${simState.res}</b><input id="simr" type="range" min="0" max="25" value="${simState.res}"></label>
+        <label>${t('simImp')}: <b>${simState.imp}</b><input id="simi" type="range" min="0" max="25" value="${simState.imp}"></label>
+      </div>
+      <div class="stat">
+        <div><b>${money(simCost)}</b><span>${t('simProjCost')}</span></div>
+        <div><b style="color:${simRem<0?'var(--red)':'var(--ok)'}">${money(simRem)}</b><span>${t('simProjBal')}</span></div>
+      </div>
+    </div>
     <div class="panel"><h2>${t('healthIdx')}</h2>
       <div class="stat">
         <div><b>${pc(res)}</b><span>${t('fullyRes')}</span></div>
@@ -685,14 +849,16 @@ function fundView(){
       </div>
     </div>
     <div class="panel"><h2>${t('addMoney')}</h2>
-      <div class="g2"><label>${t('source')}<select id="fis">${opts(SRC)}</select></label><label>${t('amount')}<input id="fia" type="number" min="0" step="any"></label></div>
+      <div class="g2"><label>${t('source')}<select id="fis">${opts(S.sources)}</select></label><label>${t('amount')}<input id="fia" type="number" min="0" step="any"></label></div>
       <input id="fin" placeholder="Note">
-      <button class="pri" data-a="addin">${t('addFundBtn')}</button>
+      <div class="row wr"><button class="pri" data-a="addin">${t('addFundBtn')}</button></div>
+      <div class="row"><input id="newsrc" placeholder="${t('newSrcPh')}"><button class="sm" data-a="addsrc">+ ${t('add')}</button></div>
     </div>
     <div class="panel"><h2>${t('spendMoney')}</h2>
-      <div class="g2"><label>${t('purpose')}<select id="fop">${opts(PUR)}</select></label><label>${t('amount')}<input id="foa" type="number" min="0" step="any"></label></div>
+      <div class="g2"><label>${t('purpose')}<select id="fop">${opts(S.purposes)}</select></label><label>${t('amount')}<input id="foa" type="number" min="0" step="any"></label></div>
       <input id="fon" placeholder="Note">
-      <button class="pri" data-a="addout">${t('recSpend')}</button>
+      <div class="row wr"><button class="pri" data-a="addout">${t('recSpend')}</button></div>
+      <div class="row"><input id="newpur" placeholder="${t('newPurPh')}"><button class="sm" data-a="addpur">+ ${t('add')}</button></div>
     </div>
     <div class="panel"><h2>${t('outRew')}</h2>
       <div class="sub">${t('outRewSub')}</div>
@@ -709,28 +875,28 @@ function buildHistory(){
   const ev=[];
   S.cases.forEach(c=>{
     const pName=pn(c.pid);
-    ev.push({t:c.created, grp:'care', cid:c.id, title:`${lang=='sv'?'Ärende öppnat':'Case opened'}: ${pName}`, sub:`${c.cat} · ${c.chan}`});
+    ev.push({t:c.created, grp:'care', cid:c.id, actors:[pName], title:`${lang=='sv'?'Ärende öppnat':'Case opened'}: ${pName}`, sub:`${c.cat} · ${c.chan}`});
     if(c.desc){
-      ev.push({t:c.desc.t||c.created, grp:'care', cid:c.id, title:`${lang=='sv'?'Patientbeskrivning':'Patient description'}: ${pName}`, sub:`${c.desc.sym} (${c.desc.by||'Patient'})`});
+      ev.push({t:c.desc.t||c.created, grp:'care', cid:c.id, actors:[pName, c.desc.by], title:`${lang=='sv'?'Patientbeskrivning':'Patient description'}: ${pName}`, sub:`${c.desc.sym} (${c.desc.by||'Patient'})`});
     }
     c.asm.forEach(a=>{
-      ev.push({t:a.t, grp:'care', cid:c.id, warn:(a.by=='AI/SI'&&!a.rev), title:`${lang=='sv'?'Bedömning':'Assessment'} (${a.by}): ${a.dx}`, sub:`${pName} · ${a.who}${a.rev?' · Reviewed by '+a.rev:''}`});
+      ev.push({t:a.t, grp:'care', cid:c.id, actors:[pName, a.who, a.rev], warn:(a.by=='AI/SI'&&!a.rev), title:`${lang=='sv'?'Bedömning':'Assessment'} (${a.by}): ${a.dx}`, sub:`${pName} · ${a.who}${a.rev?' · Reviewed by '+a.rev:''}`});
     });
     c.act.forEach(a=>{
-      ev.push({t:a.t, grp:'care', cid:c.id, title:`${lang=='sv'?'Åtgärd':'Action'}: ${a.text}`, sub:`${pName} · ${a.by}`});
+      ev.push({t:a.t, grp:'care', cid:c.id, actors:[pName, a.by], title:`${lang=='sv'?'Åtgärd':'Action'}: ${a.text}`, sub:`${pName} · ${a.by}`});
     });
     if(c.plan){
-      ev.push({t:c.plan.start, grp:'care', cid:c.id, title:`${lang=='sv'?'Behandlingsplan':'Treatment plan'} (${c.plan.days}d)`, sub:`${pName} · ${c.plan.goal}`});
+      ev.push({t:c.plan.start, grp:'care', cid:c.id, actors:[pName], title:`${lang=='sv'?'Behandlingsplan':'Treatment plan'} (${c.plan.days}d)`, sub:`${pName} · ${c.plan.goal}`});
     }
     if(c.fu){
-      ev.push({t:c.fu.t, grp:'care', cid:c.id, title:`${lang=='sv'?'Uppföljning':'Follow-up'}: ${OUT[c.fu.out]}`, sub:`${pName} · Rating ${((c.fu.rv+c.fu.ra+c.fu.rp)/3).toFixed(1)}/5`});
+      ev.push({t:c.fu.t, grp:'care', cid:c.id, actors:[pName], title:`${lang=='sv'?'Uppföljning':'Follow-up'}: ${OUT[c.fu.out]}`, sub:`${pName} · Rating ${((c.fu.rv+c.fu.ra+c.fu.rp)/3).toFixed(1)}/5`});
     }
   });
   S.fund.in.forEach(x=>{
-    ev.push({t:x.t, grp:'fund', fund:true, title:`+ ${money(x.amt)} (${x.src})`, sub:x.note||''});
+    ev.push({t:x.t, grp:'fund', fund:true, actors:[], title:`+ ${money(x.amt)} (${x.src})`, sub:x.note||''});
   });
   S.fund.out.forEach(x=>{
-    ev.push({t:x.t, grp:'fund', fund:true, title:`- ${money(x.amt)} (${x.pur})`, sub:x.note||''});
+    ev.push({t:x.t, grp:'fund', fund:true, actors:[], title:`- ${money(x.amt)} (${x.pur})`, sub:x.note||''});
   });
   return ev.sort((a,b)=>b.t-a.t);
 }
@@ -738,6 +904,9 @@ function buildHistory(){
 function historyView(){
   let L=buildHistory();
   if(hFilter.type!=='all') L=L.filter(x=>x.grp===hFilter.type);
+  if(hFilter.person!=='all') L=L.filter(x=>x.actors && x.actors.includes(hFilter.person));
+  if(hFilter.from){ const fMs=dms(hFilter.from); L=L.filter(x=>x.t>=fMs); }
+  if(hFilter.to){ const tMs=dms(hFilter.to)+D; L=L.filter(x=>x.t<=tMs); }
   if(hFilter.q.trim()){
     const q=hFilter.q.toLowerCase();
     L=L.filter(x=>(x.title+' '+x.sub).toLowerCase().includes(q));
@@ -745,13 +914,21 @@ function historyView(){
   return `<div class="sh"><h2>${t('histTitle')}</h2><span class="cnt">${L.length}</span></div>
     <div class="sub" style="margin-bottom:10px">${t('histSub')}</div>
     <div class="panel">
-      <div class="g2">
+      <div class="g3">
         <input id="hfq" placeholder="${t('hSearch')}" value="${esc(hFilter.q)}">
         <select id="hft">
           <option value="all"${hFilter.type=='all'?' selected':''}>${t('hAll')}</option>
           <option value="care"${hFilter.type=='care'?' selected':''}>${t('hCare')}</option>
           <option value="fund"${hFilter.type=='fund'?' selected':''}>${t('hFund')}</option>
         </select>
+        <select id="hfp">
+          <option value="all">${t('hAllPeople')}</option>
+          ${S.people.map(p=>`<option value="${esc(p.name)}"${hFilter.person==p.name?' selected':''}>${esc(p.name)}</option>`).join('')}
+        </select>
+      </div>
+      <div class="g2">
+        <label>${t('hFrom')}<input id="hffrom" type="date" value="${esc(hFilter.from)}"></label>
+        <label>${t('hTo')}<input id="hfto" type="date" value="${esc(hFilter.to)}"></label>
       </div>
     </div>
     ${L.length ? `<div class="tl">${L.map(x=>`
@@ -765,7 +942,28 @@ function historyView(){
       </div>`).join('')}</div>` : `<div class="empty">${t('noHist')}</div>`}`;
 }
 
+function patientRecordView(pid){
+  const p=S.people.find(x=>x.id==pid);
+  if(!p){ recPid=null; return peopleView(); }
+  const pCases=S.cases.filter(c=>c.pid==pid).sort((a,b)=>b.created-a.created);
+  return `<div class="row sp"><button class="sm" data-a="closerec">${t('back')}</button><button class="sm" data-a="print">${t('printBtn')}</button></div>
+    <div class="sh"><h2>${esc(p.name)}</h2><span class="chip">${t('patientRecord')}</span></div>
+    <div class="sub" style="margin-bottom:12px">${pCases.length} ${t('cases').toLowerCase()}</div>
+    ${pCases.length ? `<div class="tl">${pCases.map(c=>{
+      const s=stat(c);
+      return `<div class="tl-item">
+        <div class="row sp"><b>${esc(c.cat)} · ${fd(c.created)}</b><span class="chip ${s[0]}">${s[1]}</span></div>
+        ${c.desc?`<div class="sub" style="margin-top:4px"><b>Symtom:</b> ${esc(c.desc.sym)} (Pain: ${c.desc.sev??'-'}/10)</div>`:''}
+        ${c.asm.length?`<div class="sub"><b>Diagnosis:</b> ${c.asm.map(a=>esc(a.dx)+' ('+esc(a.who)+')').join(', ')}</div>`:''}
+        ${c.act.length?`<div class="sub"><b>Action:</b> ${c.act.map(a=>esc(a.text)).join('; ')}</div>`:''}
+        ${c.fu?`<div class="sub"><b>Follow-up:</b> ${OUT[c.fu.out]} (${((c.fu.rv+c.fu.ra+c.fu.rp)/3).toFixed(1)}/5)</div>`:''}
+        <div style="margin-top:6px"><button class="sm" data-a="opencase" data-i="${c.id}">${lang=='sv'?'Öppna ärende':'Open case'} →</button></div>
+      </div>`;
+    }).join('')}</div>` : `<div class="empty">${t('noCases')}</div>`}`;
+}
+
 function peopleView(){
+  if(recPid) return patientRecordView(recPid);
   const R=[['doctor','Doctors'],['nurse','Nurses'],['patient','Patients'],['other','Other staff']];
   return `<div class="sh"><h2>${t('peopleTitle')}</h2></div>
     <div class="panel">
@@ -774,11 +972,26 @@ function peopleView(){
     </div>`
     +R.map(r=>{
       const L=S.people.filter(p=>p.role==r[0]);
-      return `<div class="panel"><h2>${r[1]}</h2>${L.length?L.map(p=>`<div class="tx"><span>${esc(p.name)}</span><button class="sm x" data-a="delperson" data-i="${p.id}">Remove</button></div>`).join(''):'<div class="empty">None added yet.</div>'}</div>`;
+      return `<div class="panel"><h2>${r[1]}</h2>${L.length?L.map(p=>`<div class="tx">
+        <span><b>${esc(p.name)}</b></span>
+        <div class="row">
+          ${p.role=='patient'?`<button class="sm" data-a="openrec" data-i="${p.id}">${t('viewRecord')}</button>`:''}
+          <button class="sm x" data-a="delperson" data-i="${p.id}">Remove</button>
+        </div>
+      </div>`).join(''):'<div class="empty">None added yet.</div>'}</div>`;
     }).join('')
     +`<div class="panel"><h2>${t('dataTitle')}</h2>
       <div class="sub">${t('dataSub')}</div>
-      <div class="row wr"><button class="sm" data-a="backup">${t('backup')}</button><button class="sm x" data-a="clear">${t('clearAll')}</button></div>
+      <div class="row wr">
+        <button class="sm" data-a="scen" data-i="std">${t('scenStd')}</button>
+        <button class="sm" data-a="scen" data-i="busy">${t('scenBusy')}</button>
+        <button class="sm" data-a="scen" data-i="high">${t('scenHigh')}</button>
+      </div>
+      <div class="row wr" style="margin-top:4px">
+        <button class="sm pri" data-a="share">${t('shareUrl')}</button>
+        <button class="sm" data-a="backup">${t('backup')}</button>
+        <button class="sm x" data-a="clear">${t('clearAll')}</button>
+      </div>
       <label>${t('restore')}<input type="file" id="rst" accept=".json,application/json"></label>
     </div>`;
 }
@@ -799,8 +1012,11 @@ function render(){
 }
 
 document.addEventListener('input',e=>{
-  if(e.target.id==='cfq'){ cFilter.q=e.target.value; render(); $('cfq').focus(); $('cfq').setSelectionRange(cFilter.q.length,cFilter.q.length); }
-  if(e.target.id==='hfq'){ hFilter.q=e.target.value; render(); $('hfq').focus(); $('hfq').setSelectionRange(hFilter.q.length,hFilter.q.length); }
+  const id=e.target.id;
+  if(id==='cfq'){ cFilter.q=e.target.value; render(); $('cfq').focus(); $('cfq').setSelectionRange(cFilter.q.length,cFilter.q.length); }
+  if(id==='hfq'){ hFilter.q=e.target.value; render(); $('hfq').focus(); $('hfq').setSelectionRange(hFilter.q.length,hFilter.q.length); }
+  if(id==='simr'){ simState.res=+e.target.value; render(); $('simr').focus(); }
+  if(id==='simi'){ simState.imp=+e.target.value; render(); $('simi').focus(); }
 });
 
 document.addEventListener('change',e=>{
@@ -808,13 +1024,17 @@ document.addEventListener('change',e=>{
   if(id==='cfst'){ cFilter.st=e.target.value; render(); }
   if(id==='cfcat'){ cFilter.cat=e.target.value; render(); }
   if(id==='hft'){ hFilter.type=e.target.value; render(); }
+  if(id==='hfp'){ hFilter.person=e.target.value; render(); }
+  if(id==='hffrom'){ hFilter.from=e.target.value; render(); }
+  if(id==='hfto'){ hFilter.to=e.target.value; render(); }
   if(id==='rst'&&e.target.files[0]){
     const r=new FileReader();
     r.onload=()=>{
       try{
         const o=JSON.parse(String(r.result));
         if(!o.cases||!o.fund) throw 0;
-        S=o; cur=null; save(); render(); msg('Backup restored.');
+        S=o; if(!S.sources) S.sources=SRC.slice(); if(!S.purposes) S.purposes=PUR.slice();
+        cur=null; recPid=null; save(); render(); msg('Backup restored.');
       }catch(x){ msg('Invalid backup file.'); }
     };
     r.readAsText(e.target.files[0]);
@@ -823,7 +1043,7 @@ document.addEventListener('change',e=>{
 
 document.addEventListener('click',e=>{
   const b=e.target.closest('button'); if(!b) return;
-  if(b.dataset.v){ view=b.dataset.v; cur=null; psel=null; render(); return; }
+  if(b.dataset.v){ view=b.dataset.v; cur=null; psel=null; recPid=null; render(); return; }
   const a=b.dataset.a, i=b.dataset.i; if(!a) return;
 
   if(a==='lang'){ lang=lang==='en'?'sv':'en'; localStorage.setItem('swl_lang',lang); render(); return; }
@@ -834,8 +1054,9 @@ document.addEventListener('click',e=>{
     else document.documentElement.removeAttribute('data-theme');
     return;
   }
+  if(a==='print'){ window.print(); return; }
 
-  if(/^(dela|delx|delperson|clear|payout)$/.test(a)){
+  if(/^(dela|delx|delperson|clear|payout|scen)$/.test(a)){
     const k=a+(i||'');
     if(arm!=k){ arm=k; b.textContent=t('confirmTap'); setTimeout(()=>{ if(arm==k){ arm=null; render(); } },4000); return; }
     arm=null;
@@ -845,9 +1066,21 @@ document.addEventListener('click',e=>{
 
   if(a=='tg') open[b.dataset.k]=!open[b.dataset.k];
   else if(a=='open'){ cur=+i; sub='p'; psel=null; }
-  else if(a=='opencase'){ view='cases'; cur=+i; sub='p'; psel=null; }
+  else if(a=='opencase'){ view='cases'; cur=+i; sub='p'; psel=null; recPid=null; }
   else if(a=='back'){ cur=null; psel=null; }
+  else if(a=='openrec'){ recPid=+i; }
+  else if(a=='closerec'){ recPid=null; }
   else if(a=='sub'){ sub=i; psel=null; }
+  else if(a=='symtpl'){
+    const tp=SYM_TPL[+i];
+    if(tp){ $('ps').value=tp.sym; $('pa').value=tp.area; $('pv').value=tp.sev; }
+    return;
+  }
+  else if(a=='acttpl'){
+    const tx=ACT_TPL[+i];
+    if(tx) $('xt').value=tx;
+    return;
+  }
   else if(a=='mkcase'){
     let pid=g('ncp');
     if(!pid){ const nm=g('ncn').trim(); if(!nm){msg('Enter patient name.');return} pid=uid(); S.people.push({id:pid,name:nm,role:'patient'}); }
@@ -885,12 +1118,23 @@ document.addEventListener('click',e=>{
     c.next=nc.id; S.cases.push(nc); cur=nc.id; sub='p';
   }
   else if(a=='addcat'){ const ct=g('ncat').trim(); if(ct&&!S.cats.includes(ct)) S.cats.push(ct); }
+  else if(a=='addsrc'){ const s=g('newsrc').trim(); if(s&&!S.sources.includes(s)){ S.sources.push(s); msg('Source added.'); } }
+  else if(a=='addpur'){ const p=g('newpur').trim(); if(p&&!S.purposes.includes(p)){ S.purposes.push(p); msg('Purpose added.'); } }
   else if(a=='addin'){ const am=+g('fia'); if(!(am>0)){msg('Enter amount.');return} S.fund.in.push({id:uid(),t:Date.now(),src:g('fis'),amt:am,note:g('fin').trim()}); }
   else if(a=='addout'){ const am=+g('foa'); if(!(am>0)){msg('Enter amount.');return} if(am>fbal()){msg('Insufficient balance.');return} S.fund.out.push({id:uid(),t:Date.now(),pur:g('fop'),amt:am,note:g('fon').trim()}); }
   else if(a=='payout'){ const am=Math.min(fdue(),Math.max(0,fbal())); if(am<=0){msg('Nothing to pay out.');return} S.fund.out.push({id:uid(),t:Date.now(),pur:'Outcome reward',amt:am,note:'Paid for healthy outcomes'}); }
   else if(a=='saverates'){ S.fund.rate={full:+g('rf')||0,part:+g('rp2')||0,bonus:+g('rb')||0}; msg('Rates saved.'); }
   else if(a=='addperson'){ const nm=g('pnm').trim(); if(!nm){msg('Enter name.');return} S.people.push({id:uid(),name:nm,role:g('prl')}); }
   else if(a=='delperson') S.people=S.people.filter(p=>p.id!=i);
+  else if(a=='scen'){ S=buildScenario(i); cur=null; recPid=null; msg('Scenario loaded.'); }
+  else if(a=='share'){
+    try{
+      const encoded=btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+      const url=location.origin+location.pathname+'#data='+encoded;
+      navigator.clipboard.writeText(url).then(()=>msg('Share link copied to clipboard!')).catch(()=>prompt('Copy link:',url));
+    }catch(err){ msg('Could not create link.'); }
+    return;
+  }
   else if(a=='csv'){
     const rows=[['Type','Date','Category/Purpose','Amount','Note']];
     S.fund.in.forEach(x=>rows.push(['In',new Date(x.t).toISOString(),x.src,x.amt,x.note||'']));
@@ -905,7 +1149,7 @@ document.addEventListener('click',e=>{
     l.href=u; l.download='hospital-wearline-backup.json'; document.body.appendChild(l); l.click(); l.remove();
     msg('Backup downloaded.'); return;
   }
-  else if(a=='clear'){ S={cats:CATS.slice(),people:[],cases:[],fund:{in:[],out:[],rate:{full:100,part:50,bonus:50}}}; cur=null; msg('Data cleared.'); }
+  else if(a=='clear'){ S={cats:CATS.slice(),sources:SRC.slice(),purposes:PUR.slice(),people:[],cases:[],fund:{in:[],out:[],rate:{full:100,part:50,bonus:50}}}; cur=null; recPid=null; msg('Data cleared.'); }
 
   save(); render();
 });
