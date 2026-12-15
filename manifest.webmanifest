@@ -1,0 +1,8 @@
+{
+  "name": "Hospital Wearline",
+  "short_name": "Wearline",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f2f7f7",
+  "theme_color": "#0f9d8a"
+}
