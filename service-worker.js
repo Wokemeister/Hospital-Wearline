@@ -1,5 +1,10 @@
-const CACHE = 'swl-v3';
-const ASSETS = ['./', './index.html', './manifest.webmanifest'];
+const CACHE = 'swl-v4';
+const ASSETS = [
+  './',
+  './index.html',
+  './manifest.webmanifest',
+  './bg-wearline.jpg'
+];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)).then(() => self.skipWaiting()));
