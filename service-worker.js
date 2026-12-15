@@ -1,4 +1,4 @@
-const CACHE = 'swl-v7';
+const CACHE = 'swl-v9';
 const ASSETS = ['./', './index.html', './manifest.webmanifest'];
 
 self.addEventListener('install', e => {
