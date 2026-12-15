@@ -1,4 +1,4 @@
-const CACHE = 'swl-v4';
+const CACHE = 'swl-v5';
 const ASSETS = [
   './',
   './index.html',
